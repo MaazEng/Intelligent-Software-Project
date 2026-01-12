@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>Your Groups</h3>
+<ul class="list-group mb-3">
+  {% for g in groups %}
+  <li class="list-group-item d-flex justify-content-between align-items-center">
+    <span>{{ g.name }}</span>
+    <a href="{{ url_for('group_view', code=g.code) }}" class="btn btn-sm btn-primary">Open</a>
+  </li>
+  {% endfor %}
+</ul>
+
+<form method="post" action="{{ url_for('create_group') }}" class="d-flex">
+  <input type="text" name="name" placeholder="New Group Name" class="form-control me-2">
+  <button class="btn btn-success">Create Group</button>
+</form>
+
+{% endblock %}

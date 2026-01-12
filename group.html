@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ 'danger' if category == 'warning' else category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h4 class="card-title">Group: {{ group.name }}</h4>
+        <p><strong>Share link:</strong> {{ request.url }}</p>
+
+        <h5 class="mt-3">Members</h5>
+        <ul class="list-group mb-3">
+          {% for m in members %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ m.name }}</span>
+            <form method="post" action="{{ url_for('update_member', code=group.code, mid=m.id) }}" class="d-flex">
+              <input type="text" name="name" placeholder="Rename" class="form-control form-control-sm me-2">
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <!-- Add Member -->
+        <form method="post" action="{{ url_for('add_member', code=group.code) }}" class="d-flex mb-3">
+          <input type="text" name="name" placeholder="New Member" class="form-control me-2">
+          <button class="btn btn-success">Add Member</button>
+        </form>
+
+        <!-- Add Expense -->
+        <h5>Add Expense</h5>
+        <form method="post" action="{{ url_for('add_expense', code=group.code) }}" class="row g-2">
+          <div class="col-12">
+            <input type="text" name="description" class="form-control" placeholder="Description" required>
+          </div>
+          <div class="col-6">
+            <input type="number" step="0.01" name="amount" class="form-control" placeholder="Amount" required>
+          </div>
+          <div class="col-6">
+            <select name="payer_id" class="form-select">
+              {% for m in members %}
+                <option value="{{ m.id }}">{{ m.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <input type="text" name="category" class="form-control" placeholder="Category (e.g. Food, Transport)">
+          </div>
+          <div class="col-12">
+            <button class="btn btn-success w-100">➕ Add Expense</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Expenses</h5>
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th>Payer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in expenses %}
+            <tr>
+              <td>{{ e.desc }}</td>
+              <td><span class="badge bg-info">{{ e.category }}</span></td>
+              <td>Rs.{{ e.amount }}</td>
+              <td>{{ e.payer_name }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h4 class="card-title">Balances</h4>
+        <ul class="list-group">
+          {% for name, bal in balances.items() %}
+          <li class="list-group-item d-flex justify-content-between">
+            <span>{{ name }}</span>
+            <span class="{% if bal < 0 %}text-danger{% else %}text-success{% endif %}">
+              Rs.{{ '%.2f'|format(bal) }}
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h4 class="card-title">Settlements</h4>
+        <ul class="list-group">
+          {% for s in settlements %}
+          <li class="list-group-item">
+            {{ s.from_member }} → Rs.{{ '%.2f'|format(s.amount) }} → {{ s.to_member }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h4 class="card-title">Monthly Insights</h4>
+        {% if monthly_insights %}
+          <canvas id="monthlyChart" height="250"></canvas>
+          <p class="mt-3">{{ monthly_summary }}</p>
+        {% else %}
+          <p>No expenses recorded this month.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  {% if monthly_insights %}
+  const ctx = document.getElementById('monthlyChart').getContext('2d');
+  const data = {
+    labels: [{% for item in monthly_insights %}'{{ item.category }}',{% endfor %}],
+    datasets: [{
+      label: 'Monthly Expenses %',
+      data: [{% for item in monthly_insights %}{{ item.percentage|round(2) }},{% endfor %}],
+      backgroundColor: [
+        'rgba(75, 192, 192, 0.7)',
+        'rgba(255, 205, 86, 0.7)',
+        'rgba(255, 99, 132, 0.7)',
+        'rgba(54, 162, 235, 0.7)',
+        'rgba(153, 102, 255, 0.7)',
+        'rgba(201, 203, 207, 0.7)'
+      ],
+      borderWidth: 1
+    }]
+  };
+  new Chart(ctx, { type: 'pie', data: data });
+  {% endif %}
+</script>
+
+{% endblock %}

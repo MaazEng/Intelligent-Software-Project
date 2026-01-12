@@ -1,0 +1,12 @@
+/* Hero Section */
+section {
+  border-radius: 8px;
+}
+.card {
+  border: none;
+  border-radius: 10px;
+  transition: transform 0.2s;
+}
+.card:hover {
+  transform: translateY(-5px);
+}
